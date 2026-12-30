@@ -50,5 +50,12 @@ pub(crate) fn config_error(path: impl Into<String>, message: impl Into<String>) 
 }
 
 pub(crate) fn network_error(err: reqwest::Error) -> Error {
-    Error::Network(err.to_string())
+    let mut message = err.to_string();
+    let mut source = std::error::Error::source(&err);
+    while let Some(err) = source {
+        message.push_str(": ");
+        message.push_str(&err.to_string());
+        source = err.source();
+    }
+    Error::Network(message)
 }

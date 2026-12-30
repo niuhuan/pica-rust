@@ -2,7 +2,7 @@
 
 哔咔漫画 API 的 Rust 客户端，请求行为对齐 Android 客户端 2.6.79。
 
-- 域名、版本号、签名参数和图片规则全部来自外部配置，库里不内置任何取值。
+- 配置缺省时使用 2.6.79 的默认值。`nonce` 和 `app_uuid` 未提供时随机生成。
 - `Client` 可以随意克隆，所有克隆共享连接池、登录状态和线路。
 - 登录后自动持有 token，可选接入应用自己的持久化。
 - 支持切换线路、运行时指定 IP、查询候选 IP、线路测速，以及整图和流式下载图片。
@@ -15,16 +15,12 @@ pica = { git = "https://github.com/niuhuan/pica-rust.git", branch = "master" }
 ```
 
 ```rust
-use pica::{Client, Config, generate_app_uuid, generate_nonce};
+use pica::{Client, Config};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::from_file("config.json")?;
-
-    // 首次启动时生成并保存，之后每次启动都读取同一组值。
-    let client = Client::builder(config, generate_nonce()?, generate_app_uuid()?)
-        .build()
-        .await?;
+    let config = Config::builder().build()?;
+    let client = Client::builder(config).build().await?;
 
     client.login("username", "password").await?;
     let profile = client.user_profile().await?;
@@ -33,7 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-仓库附带一份 2.6.79 的示例配置 [`examples/config.2.6.79.json`](examples/config.2.6.79.json)。交互式示例见下文。
+也可以用 [`examples/config.2.6.79.json`](examples/config.2.6.79.json) 覆盖默认值。最短用法是 `Client::builder(Config::builder().build()?).build().await?`。交互式示例见下文。
 
 ## 文档
 

@@ -31,7 +31,7 @@ client.set_route_ips("picacomic.com", vec![]).await?;
 创建客户端时也可以预先指定：
 
 ```rust
-Client::builder(config, nonce, app_uuid)
+Client::builder(config)
     .route_ips("picacomic.com", ips)
     .build()
     .await?;
@@ -98,7 +98,7 @@ client.set_image_route(ImageRoute::Ips(vec!["192.0.2.1".parse()?])).await?;
 ## 代理
 
 ```rust
-let client = Client::builder(config, nonce, app_uuid)
+let client = Client::builder(config)
     .proxy("socks5://127.0.0.1:1080")
     .build()
     .await?;

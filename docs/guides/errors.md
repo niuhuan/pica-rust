@@ -5,7 +5,7 @@
 | 错误 | 含义 | 建议处理 |
 | --- | --- | --- |
 | `Config { path, message }` | 配置缺失、格式错误或取值无效，`path` 是字段路径 | 修正配置 |
-| `InvalidArgument` | 创建客户端或修改线路时参数无效，例如未知的线路域名、空的 `nonce` | 修正调用参数 |
+| `InvalidArgument` | 创建客户端或修改线路时参数无效，例如未知的线路域名 | 修正调用参数 |
 | `Http { status, code, error, message }` | 服务端返回非 2xx，或响应中的业务码不是 200 | 根据 `message` 提示用户 |
 | `Unauthorized { message }` | 带 token 的请求返回 401，登录已失效 | 引导用户重新登录 |
 | `Deserialize` | 响应无法解析成预期的数据 | 记录响应，检查服务端是否变更 |

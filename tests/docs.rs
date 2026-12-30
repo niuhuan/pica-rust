@@ -34,6 +34,8 @@ fn every_sample_field_is_documented() {
     .expect("docs/configuration.md");
     let mut paths = Vec::new();
     leaves(&sample, String::new(), &mut paths);
+    paths.push("app.nonce".into());
+    paths.push("app.app_uuid".into());
     paths.sort();
     paths.dedup();
     let missing: Vec<_> = paths

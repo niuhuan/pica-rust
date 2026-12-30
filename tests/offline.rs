@@ -32,7 +32,7 @@ async fn requests_are_signed_with_configured_headers() {
             then.status(200).json_body(ok(json!({ "categories": [] })));
         })
         .await;
-    let client = Client::builder(cfg.clone(), NONCE, APP_UUID)
+    let client = Client::builder(cfg.clone())
         .api_base(server.base_url())
         .token("tok")
         .build()
@@ -122,7 +122,7 @@ async fn login_sends_no_authorization_and_saves_token() {
         })
         .await;
     let store = Arc::new(MemoryStore::default());
-    let client = Client::builder(config(), NONCE, APP_UUID)
+    let client = Client::builder(config())
         .api_base(server.base_url())
         .token_store(store.clone())
         .build()
@@ -150,7 +150,7 @@ async fn unauthorized_clears_token_and_emits_event() {
         })
         .await;
     let store = MemoryStore::with_token("saved");
-    let client = Client::builder(config(), NONCE, APP_UUID)
+    let client = Client::builder(config())
         .api_base(server.base_url())
         .token_store(store.clone())
         .build()
@@ -168,7 +168,7 @@ async fn unauthorized_clears_token_and_emits_event() {
 #[tokio::test]
 async fn expired_saved_token_is_discarded_on_build() {
     let store = MemoryStore::with_token(&jwt(1_000));
-    let client = Client::builder(config(), NONCE, APP_UUID)
+    let client = Client::builder(config())
         .token_store(store.clone())
         .build()
         .await
@@ -181,7 +181,7 @@ async fn expired_saved_token_is_discarded_on_build() {
 async fn valid_saved_token_is_restored() {
     let token = jwt(jiff::Timestamp::now().as_second() + 86_400);
     let store = MemoryStore::with_token(&token);
-    let client = Client::builder(config(), NONCE, APP_UUID)
+    let client = Client::builder(config())
         .token_store(store)
         .build()
         .await
@@ -197,7 +197,7 @@ async fn store_errors_are_reported_without_losing_login() {
         fail: true,
         ..Default::default()
     });
-    let client = Client::builder(config(), NONCE, APP_UUID)
+    let client = Client::builder(config())
         .token_store(store)
         .build()
         .await
@@ -414,7 +414,7 @@ async fn candidate_ips_and_recommendations_use_plain_requests() {
     let mut cfg = config();
     cfg.services.candidate_ips = vec![server.base_url()];
     cfg.services.recommendation = vec![server.base_url()];
-    let client = Client::builder(cfg, NONCE, APP_UUID).build().await.unwrap();
+    let client = Client::builder(cfg).build().await.unwrap();
     let candidates = client
         .query_candidate_ips("picaapi.picacomic.com")
         .await
@@ -437,20 +437,18 @@ async fn init_info_sends_no_credentials() {
         .await;
     let mut cfg = config();
     cfg.services.init = format!("{}/init", server.base_url());
-    let client = Client::builder(cfg, NONCE, APP_UUID)
-        .token("t")
-        .build()
-        .await
-        .unwrap();
+    let client = Client::builder(cfg).token("t").build().await.unwrap();
     let info = client.init_info().await.unwrap();
     assert_eq!(info.status, "ok");
 }
 
 #[tokio::test]
 async fn builder_rejects_bad_identity_and_routes() {
-    let result = Client::builder(config(), "", APP_UUID).build().await;
-    assert!(matches!(result, Err(Error::InvalidArgument(_))));
-    let result = Client::builder(config(), NONCE, APP_UUID)
+    let mut cfg = config();
+    cfg.app.nonce.clear();
+    let result = Client::builder(cfg).build().await;
+    assert!(matches!(result, Err(Error::Config { .. })));
+    let result = Client::builder(config())
         .route_ips("unknown.example", vec!["192.0.2.1".parse().unwrap()])
         .build()
         .await;

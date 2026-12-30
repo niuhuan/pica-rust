@@ -13,31 +13,35 @@ pica = { git = "https://github.com/niuhuan/pica-rust.git", default-features = fa
 
 ## 准备配置
 
-SDK 不内置任何域名、版本号或密钥。复制示例配置并按需修改：
+库内置 2.6.79 的默认值。最短用法不需要配置文件：
+
+```rust
+let client = pica::Client::builder(pica::Config::builder().build()?).build().await?;
+```
+
+需要改个别字段时，可以从默认值开始改，或只在 JSON 里写出要覆盖的字段：
+
+```rust
+let config = pica::Config::builder()
+    .initial_route("go2778.com")
+    .build()?;
+```
 
 ```text
 cp examples/config.2.6.79.json config.json
 ```
 
-每个字段的含义见 [configuration.md](configuration.md)。
+每个字段的含义和默认值见 [configuration.md](configuration.md)。缺省字段会回填默认值。
 
-## 生成设备身份
+## 设备身份
 
-`nonce` 和 `app_uuid` 是创建客户端的必填参数。应用首次启动时生成一次并保存，之后一直复用，详见 [guides/device-identity.md](guides/device-identity.md)。
-
-```rust
-let nonce = std::fs::read_to_string("nonce").unwrap_or_else(|_| {
-    let value = pica::generate_nonce().unwrap();
-    std::fs::write("nonce", &value).unwrap();
-    value
-});
-```
+`app.nonce` 和 `app.app_uuid` 是每台设备的身份。配置里没有提供时，每次加载都会重新随机生成。正式应用应在首次启动时生成一次并写回配置，之后一直复用，详见 [guides/device-identity.md](guides/device-identity.md)。示例配置里不包含这两个字段。
 
 ## 第一次调用
 
 ```rust
 let config = pica::Config::from_file("config.json")?;
-let client = pica::Client::builder(config, nonce, app_uuid).build().await?;
+let client = pica::Client::builder(config).build().await?;
 
 client.login("username", "password").await?;
 let categories = client.categories().await?;

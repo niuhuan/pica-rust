@@ -36,18 +36,6 @@ fn random_string(alphabet: &[u8]) -> Result<String> {
     Ok(out)
 }
 
-pub(crate) fn check_header_value(name: &str, value: &str) -> Result<()> {
-    if value.is_empty() {
-        return Err(Error::InvalidArgument(format!("{name} is empty")));
-    }
-    if !value.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
-        return Err(Error::InvalidArgument(format!(
-            "{name} must be visible ASCII without spaces"
-        )));
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -61,13 +49,5 @@ mod tests {
         assert_eq!(uuid.len(), 32);
         assert!(uuid.bytes().all(|b| HEX.contains(&b)));
         assert_ne!(generate_nonce().unwrap(), nonce);
-    }
-
-    #[test]
-    fn header_values_are_checked() {
-        assert!(check_header_value("nonce", "").is_err());
-        assert!(check_header_value("nonce", "has space").is_err());
-        assert!(check_header_value("nonce", "换行").is_err());
-        assert!(check_header_value("nonce", "abc123").is_ok());
     }
 }

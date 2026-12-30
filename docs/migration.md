@@ -15,11 +15,11 @@ client.login("user", "pass").await?;
 
 ```rust
 let config = Config::from_file("config.json")?;
-let client = Client::builder(config, nonce, app_uuid).build().await?;
+let client = Client::builder(config).build().await?;
 client.login("user", "pass").await?;
 ```
 
-- 必须提供配置、`nonce` 和 `app_uuid`。示例配置见 `examples/config.2.6.79.json`。
+- 配置可以省略字段，缺省时使用 2.6.79 默认值。`nonce` 和 `app_uuid` 写在可选的 `app.nonce` 和 `app.app_uuid` 中，未提供时随机生成。示例配置见 `examples/config.2.6.79.json`。最短用法：`Client::builder(Config::builder().build()?).build().await?`。
 - `Client` 实现了 `Clone`，不再需要 `Arc<Client>`。
 - `login` 返回 token。`token()` 返回 `Option<String>`，不再是异步方法。
 - `set_token` 改为异步方法。

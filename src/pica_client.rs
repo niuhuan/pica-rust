@@ -11,7 +11,6 @@ use reqwest::{Method, Url};
 use serde::de::DeserializeOwned;
 use tokio::sync::broadcast;
 
-use crate::device::check_header_value;
 use crate::errors::{Error, Result, network_error};
 use crate::pica_dns::RouteResolver;
 use crate::pica_image::{
@@ -30,8 +29,6 @@ pub struct Client {
 
 pub(crate) struct Inner {
     pub config: Arc<Config>,
-    nonce: String,
-    app_uuid: String,
     auth: Auth,
     state: RwLock<Arc<Snapshot>>,
     update: tokio::sync::Mutex<()>,
@@ -63,8 +60,6 @@ impl Snapshot {
 /// 创建 [`Client`]。
 pub struct ClientBuilder {
     config: Config,
-    nonce: String,
-    app_uuid: String,
     token: Option<String>,
     store: Option<Arc<dyn TokenStore>>,
     proxy: Option<String>,
@@ -113,8 +108,6 @@ impl ClientBuilder {
     /// 校验参数并创建客户端。
     pub async fn build(self) -> Result<Client> {
         self.config.validate()?;
-        check_header_value("nonce", &self.nonce)?;
-        check_header_value("app_uuid", &self.app_uuid)?;
         for domain in self.route_ips.keys() {
             if self.config.route(domain).is_none() {
                 return Err(Error::InvalidArgument(format!("unknown route {domain}")));
@@ -136,8 +129,6 @@ impl ClientBuilder {
         let inner = Inner {
             redirects: Arc::new(RedirectCache::new(network.redirect_cache_size)),
             config,
-            nonce: self.nonce,
-            app_uuid: self.app_uuid,
             auth,
             state: RwLock::new(Arc::new(Snapshot {
                 route: String::new(),
@@ -201,16 +192,10 @@ fn tls(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
 }
 
 impl Client {
-    /// 开始创建客户端。`nonce` 和 `app_uuid` 必须由应用生成并持久化，见 `docs/guides/device-identity.md`。
-    pub fn builder(
-        config: Config,
-        nonce: impl Into<String>,
-        app_uuid: impl Into<String>,
-    ) -> ClientBuilder {
+    /// 开始创建客户端。`nonce` 和 `app_uuid` 写在配置的 `app` 中，见 `docs/guides/device-identity.md`。
+    pub fn builder(config: Config) -> ClientBuilder {
         ClientBuilder {
             config,
-            nonce: nonce.into(),
-            app_uuid: app_uuid.into(),
             token: None,
             store: None,
             proxy: None,
@@ -227,12 +212,12 @@ impl Client {
 
     /// 当前的 `nonce`。
     pub fn nonce(&self) -> &str {
-        &self.inner.nonce
+        &self.inner.config.app.nonce
     }
 
     /// 当前的 `app-uuid`。
     pub fn app_uuid(&self) -> &str {
-        &self.inner.app_uuid
+        &self.inner.config.app.app_uuid
     }
 
     fn snapshot(&self) -> Arc<Snapshot> {
@@ -604,20 +589,54 @@ impl Client {
         };
         let headers = self.signed_headers(&method, &path_and_query, quality, token.as_ref())?;
 
-        let mut request = snapshot.api.request(method, url).headers(headers);
-        if let Some(body) = body {
-            request = request
-                .header(
-                    reqwest::header::CONTENT_TYPE,
-                    "application/json; charset=UTF-8",
-                )
-                .body(
-                    serde_json::to_vec(&body).map_err(|err| Error::Deserialize(err.to_string()))?,
-                );
+        let body_bytes = match body {
+            Some(body) => {
+                Some(serde_json::to_vec(&body).map_err(|err| Error::Deserialize(err.to_string()))?)
+            }
+            None => None,
+        };
+        let attempts = if method == Method::GET { 3 } else { 1 };
+        let mut last_network = None;
+        let mut response_text = None;
+        for attempt in 0..attempts {
+            let mut request = snapshot
+                .api
+                .request(method.clone(), url.clone())
+                .headers(headers.clone());
+            if let Some(body) = &body_bytes {
+                request = request
+                    .header(
+                        reqwest::header::CONTENT_TYPE,
+                        "application/json; charset=UTF-8",
+                    )
+                    .body(body.clone());
+            }
+            match request.send().await {
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    match response.text().await {
+                        Ok(text) => {
+                            response_text = Some((status, text));
+                            break;
+                        }
+                        Err(err) if attempt + 1 < attempts => {
+                            last_network = Some(network_error(err));
+                            tokio::time::sleep(Duration::from_millis(200 * (attempt as u64 + 1)))
+                                .await;
+                        }
+                        Err(err) => return Err(network_error(err)),
+                    }
+                }
+                Err(err) if attempt + 1 < attempts => {
+                    last_network = Some(network_error(err));
+                    tokio::time::sleep(Duration::from_millis(200 * (attempt as u64 + 1))).await;
+                }
+                Err(err) => return Err(network_error(err)),
+            }
         }
-        let response = request.send().await.map_err(network_error)?;
-        let status = response.status().as_u16();
-        let text = response.text().await.map_err(network_error)?;
+        let (status, text) = response_text.ok_or_else(|| {
+            last_network.unwrap_or_else(|| Error::Network("request failed".into()))
+        })?;
         let json: serde_json::Value =
             serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
 
@@ -642,11 +661,21 @@ impl Client {
             return Err(http_error(status, &json));
         }
         let data = json.get("data").cloned().unwrap_or(serde_json::Value::Null);
-        // 没有返回数据的接口，`data` 可能是 null、缺失或空对象。
-        serde_json::from_value(data.clone())
-            .or_else(|_| serde_json::from_value(serde_json::Value::Null))
-            .or_else(|_| serde_json::from_value(serde_json::json!({})))
-            .map_err(|err| Error::Deserialize(format!("{err}; data: {data}")))
+        match serde_json::from_value(data.clone()) {
+            Ok(value) => Ok(value),
+            Err(err) => {
+                // 没有返回数据的接口，`data` 可能是 null、缺失或空对象。
+                let empty =
+                    data.is_null() || data.as_object().is_some_and(|object| object.is_empty());
+                if empty {
+                    serde_json::from_value(serde_json::Value::Null)
+                        .or_else(|_| serde_json::from_value(serde_json::json!({})))
+                        .map_err(|_| Error::Deserialize(format!("{err}; data: {data}")))
+                } else {
+                    Err(Error::Deserialize(format!("{err}; data: {data}")))
+                }
+            }
+        }
     }
 
     fn signed_headers(
@@ -663,7 +692,7 @@ impl Client {
             &config.signing.secret,
             path_and_query,
             &time,
-            &self.inner.nonce,
+            &config.app.nonce,
             method.as_str(),
             &config.signing.api_key,
         );
@@ -678,10 +707,10 @@ impl Client {
         put("accept", &app.accept)?;
         put("app-channel", &app.channel)?;
         put("time", &time)?;
-        put("nonce", &self.inner.nonce)?;
+        put("nonce", &app.nonce)?;
         put("signature", &signature)?;
         put("app-version", &app.version)?;
-        put("app-uuid", &self.inner.app_uuid)?;
+        put("app-uuid", &app.app_uuid)?;
         put("app-platform", &app.platform)?;
         put("app-build-version", &app.build_version)?;
         put("user-agent", &app.user_agent)?;

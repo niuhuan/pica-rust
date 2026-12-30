@@ -8,12 +8,15 @@ pub const NONCE: &str = "0123456789abcdefghijklmnopqrstuv";
 pub const APP_UUID: &str = "0123456789abcdef0123456789abcdef";
 
 pub fn config() -> Config {
-    Config::from_json(include_str!("../../examples/config.2.6.79.json")).unwrap()
+    let mut config = Config::from_json(include_str!("../../examples/config.2.6.79.json")).unwrap();
+    config.app.nonce = NONCE.to_string();
+    config.app.app_uuid = APP_UUID.to_string();
+    config
 }
 
 /// 指向本地 mock 服务的客户端。
 pub async fn client(base_url: &str) -> Client {
-    Client::builder(config(), NONCE, APP_UUID)
+    Client::builder(config())
         .api_base(base_url)
         .build()
         .await

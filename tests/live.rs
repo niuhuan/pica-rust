@@ -9,7 +9,7 @@
 
 use std::sync::OnceLock;
 
-use pica::{Client, Config, Sort, generate_app_uuid, generate_nonce};
+use pica::{Client, Config, Sort};
 use tokio::sync::Mutex;
 
 static CLIENT: OnceLock<Mutex<Option<Client>>> = OnceLock::new();
@@ -22,14 +22,7 @@ fn config() -> Config {
 }
 
 async fn anonymous_client() -> Client {
-    Client::builder(
-        config(),
-        generate_nonce().unwrap(),
-        generate_app_uuid().unwrap(),
-    )
-    .build()
-    .await
-    .expect("client")
+    Client::builder(config()).build().await.expect("client")
 }
 
 async fn client() -> Client {
@@ -101,10 +94,20 @@ async fn read_only_endpoints() {
         .unwrap();
     client.my_comments(1).await.unwrap();
     client.game_page(1).await.unwrap();
-    let comics = client.comics_random().await.unwrap();
-    let id = comics[0].id.clone();
-    client.comic_comments(id.clone(), 1).await.unwrap();
-    let recommended = client.recommended_comic_ids(&id, 6).await.unwrap();
+    // 随机漫画里经常没有推荐结果。最新列表里的漫画目前能拿到推荐。
+    let comics = client
+        .comics(None, None, None, None, None, Sort::SORT_TIME_NEWEST, 1)
+        .await
+        .unwrap();
+    assert!(!comics.docs.is_empty());
+    let mut recommended = Vec::new();
+    for comic in &comics.docs {
+        recommended = client.recommended_comic_ids(&comic.id, 6).await.unwrap();
+        if !recommended.is_empty() {
+            client.comic_comments(comic.id.clone(), 1).await.unwrap();
+            break;
+        }
+    }
     assert!(!recommended.is_empty());
 }
 

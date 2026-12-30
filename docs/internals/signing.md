@@ -24,10 +24,10 @@ SDK 使用实际发出的 URL 计算路径和查询串，因此查询参数经�
 | `accept` | `app.accept` |
 | `app-channel` | `app.channel` |
 | `time` | 当前 Unix 秒 |
-| `nonce` | 创建客户端时传入 |
+| `nonce` | `app.nonce` |
 | `signature` | 按上面的方式计算 |
 | `app-version` | `app.version` |
-| `app-uuid` | 创建客户端时传入 |
+| `app-uuid` | `app.app_uuid` |
 | `app-platform` | `app.platform` |
 | `app-build-version` | `app.build_version` |
 | `User-Agent` | `app.user_agent` |

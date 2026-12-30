@@ -3,7 +3,7 @@
 `Client` 内部持有 `Arc`，克隆的代价很低：
 
 ```rust
-let client = Client::builder(config, nonce, app_uuid).build().await?;
+let client = Client::builder(config).build().await?;
 
 let mut tasks = Vec::new();
 for id in comic_ids {

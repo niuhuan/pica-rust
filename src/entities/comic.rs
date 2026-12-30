@@ -14,15 +14,23 @@ pub struct CategoriesResponseData {
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
-    #[serde(rename = "_id")]
+    /// 网页分类可能没有 `_id`。
+    #[serde(default, rename = "_id")]
     pub id: String,
     pub title: String,
+    #[serde(default)]
     pub description: String,
     pub thumb: Image,
-    #[serde(rename = "isWeb")]
+    #[serde(default, rename = "isWeb")]
     pub is_web: bool,
+    #[serde(default = "default_true")]
     pub active: bool,
+    #[serde(default)]
     pub link: String,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 /// 漫画列表的响应数据。
@@ -252,4 +260,36 @@ pub struct RecommendationResponse {
     pub code: i64,
     pub count: i64,
     pub recommendations: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn categories_accept_web_entries_without_id() {
+        let data: CategoriesResponseData = serde_json::from_value(serde_json::json!({
+            "categories": [
+                {
+                    "active": true,
+                    "isWeb": true,
+                    "link": "https://example.com",
+                    "thumb": {"fileServer": "https://diwodiwo.xyz/static", "originalName": "help.jpg", "path": "help.jpg"},
+                    "title": "援助"
+                },
+                {
+                    "_id": "5821859b5f6b9a4f93dbf6e9",
+                    "description": "未知",
+                    "thumb": {"fileServer": "https://storage1.picacomic.com", "originalName": "translate.png", "path": "f.png"},
+                    "title": "嗶咔漢化"
+                }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(data.categories.len(), 2);
+        assert!(data.categories[0].is_web);
+        assert!(data.categories[0].id.is_empty());
+        assert_eq!(data.categories[1].id, "5821859b5f6b9a4f93dbf6e9");
+        assert!(data.categories[1].link.is_empty());
+    }
 }

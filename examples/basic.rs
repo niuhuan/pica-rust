@@ -10,7 +10,7 @@
 use std::io::{self, Write};
 use std::path::PathBuf;
 
-use pica::{Client, Config, Sort, generate_app_uuid, generate_nonce};
+use pica::{Client, Config, Sort};
 
 #[tokio::main]
 async fn main() {
@@ -28,12 +28,9 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/config.2.6.79.json")
         });
     let config = Config::from_file(&config_path)?;
-
-    // 正式应用应在首次启动时生成 nonce 和 app_uuid 并保存，之后每次启动都复用。
-    // 这里每次运行都重新生成，只在本次运行内使用。
-    let nonce = generate_nonce()?;
-    let app_uuid = generate_app_uuid()?;
-    let client = Client::builder(config, nonce, app_uuid).build().await?;
+    // 示例配置不含 nonce 和 app_uuid，每次加载都会重新随机生成。
+    // 正式应用应在首次启动时生成一次并写回配置，之后一直复用。
+    let client = Client::builder(config).build().await?;
 
     let username = prompt("账号: ")?;
     let password = read_password()?;

@@ -1,4 +1,4 @@
-//! 外部配置。库里不内置任何域名、版本号或密钥，全部由调用方提供。
+//! 客户端配置。未给出的字段使用 2.6.79 的默认值。
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -9,7 +9,11 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
+use crate::device::{generate_app_uuid, generate_nonce};
 use crate::errors::{Result, config_error};
+
+/// 2.6.79 的默认配置。不含 `nonce` 和 `app_uuid`。
+const DEFAULT_JSON: &str = include_str!("../examples/config.2.6.79.json");
 
 /// 客户端配置。字段说明见 `docs/configuration.md`。
 #[derive(Clone, Debug, Deserialize)]
@@ -47,6 +51,12 @@ pub struct AppConfig {
     pub accept: String,
     /// 默认的 `image-quality` 请求头。
     pub image_quality: String,
+    /// `nonce` 请求头，同时参与签名。每台设备生成一次并保存。
+    #[serde(default)]
+    pub nonce: String,
+    /// `app-uuid` 请求头。每台设备生成一次并保存。
+    #[serde(default)]
+    pub app_uuid: String,
 }
 
 /// 签名参数。
@@ -158,25 +168,43 @@ pub struct NetworkConfig {
     pub redirect_cache_size: usize,
 }
 
+/// 从 2.6.79 默认值开始构造 [`Config`]。
+#[derive(Clone, Debug)]
+pub struct ConfigBuilder {
+    config: Config,
+}
+
 impl Config {
-    /// 从 JSON 字符串读取并校验配置。
+    /// 从 2.6.79 默认值开始构造配置。
+    pub fn builder() -> ConfigBuilder {
+        ConfigBuilder {
+            config: default_config(),
+        }
+    }
+
+    /// 从 JSON 字符串读取配置。缺省字段使用 2.6.79 默认值。
     pub fn from_json(json: &str) -> Result<Self> {
-        let value: Value =
+        let overlay: Value =
             serde_json::from_str(json).map_err(|err| config_error(".", err.to_string()))?;
+        if !overlay.is_object() {
+            return Err(config_error(".", "config must be a JSON object"));
+        }
+        reject_unknown_top_level(&overlay)?;
+        let mut merged = merge_value(&default_value(), &overlay);
+        fill_identity_value(&mut merged)?;
         let config = Config {
-            app: section(&value, "app")?,
-            signing: section(&value, "signing")?,
-            routes: section(&value, "routes")?,
-            image: section(&value, "image")?,
-            services: section(&value, "services")?,
-            network: section(&value, "network")?,
+            app: section(&merged, "app")?,
+            signing: section(&merged, "signing")?,
+            routes: section(&merged, "routes")?,
+            image: section(&merged, "image")?,
+            services: section(&merged, "services")?,
+            network: section(&merged, "network")?,
         };
-        reject_unknown_top_level(&value)?;
         config.validate()?;
         Ok(config)
     }
 
-    /// 从 JSON 文件读取并校验配置。
+    /// 从 JSON 文件读取配置。缺省字段使用 2.6.79 默认值。
     pub fn from_file(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
         let text = std::fs::read_to_string(path)
@@ -184,7 +212,7 @@ impl Config {
         Self::from_json(&text)
     }
 
-    /// 校验直接构造出来的配置。`from_json` 和 `from_file` 会自动调用。
+    /// 校验直接构造出来的配置。`from_json`、`from_file` 和 [`ConfigBuilder::build`] 会自动调用。
     pub fn validate(&self) -> Result<()> {
         let app = &self.app;
         for (path, value) in [
@@ -195,12 +223,16 @@ impl Config {
             ("app.user_agent", &app.user_agent),
             ("app.accept", &app.accept),
             ("app.image_quality", &app.image_quality),
+            ("app.nonce", &app.nonce),
+            ("app.app_uuid", &app.app_uuid),
             ("signing.api_key", &self.signing.api_key),
             ("signing.secret", &self.signing.secret),
             ("image.user_agent", &self.image.user_agent),
         ] {
             check_header(path, value)?;
         }
+        check_identity("app.nonce", &app.nonce)?;
+        check_identity("app.app_uuid", &app.app_uuid)?;
 
         check_domain("routes.api_prefix", &self.routes.api_prefix)?;
         if self.routes.api_prefix.contains('.') {
@@ -311,6 +343,145 @@ impl Config {
     }
 }
 
+impl ConfigBuilder {
+    /// 设置 `nonce`。
+    pub fn nonce(mut self, nonce: impl Into<String>) -> Self {
+        self.config.app.nonce = nonce.into();
+        self
+    }
+
+    /// 设置 `app_uuid`。
+    pub fn app_uuid(mut self, app_uuid: impl Into<String>) -> Self {
+        self.config.app.app_uuid = app_uuid.into();
+        self
+    }
+
+    /// 替换整个 `app` 分组。空的 `nonce` 或 `app_uuid` 会在 [`build`](Self::build) 时随机生成。
+    pub fn app(mut self, app: AppConfig) -> Self {
+        self.config.app = app;
+        self
+    }
+
+    /// 设置 `app-version`。
+    pub fn version(mut self, version: impl Into<String>) -> Self {
+        self.config.app.version = version.into();
+        self
+    }
+
+    /// 替换签名参数。
+    pub fn signing(mut self, signing: SigningConfig) -> Self {
+        self.config.signing = signing;
+        self
+    }
+
+    /// 替换线路列表。
+    pub fn routes(mut self, routes: RoutesConfig) -> Self {
+        self.config.routes = routes;
+        self
+    }
+
+    /// 设置创建客户端时使用的线路。
+    pub fn initial_route(mut self, domain: impl Into<String>) -> Self {
+        self.config.routes.initial = domain.into();
+        self
+    }
+
+    /// 替换图片规则。
+    pub fn image(mut self, image: ImageConfig) -> Self {
+        self.config.image = image;
+        self
+    }
+
+    /// 替换辅助服务地址。
+    pub fn services(mut self, services: ServicesConfig) -> Self {
+        self.config.services = services;
+        self
+    }
+
+    /// 替换超时和判定规则。
+    pub fn network(mut self, network: NetworkConfig) -> Self {
+        self.config.network = network;
+        self
+    }
+
+    /// 补全设备身份并校验配置。
+    pub fn build(mut self) -> Result<Config> {
+        fill_identity(&mut self.config)?;
+        self.config.validate()?;
+        Ok(self.config)
+    }
+}
+
+fn default_value() -> Value {
+    serde_json::from_str(DEFAULT_JSON).expect("built-in 2.6.79 config is valid JSON")
+}
+
+fn default_config() -> Config {
+    let value = default_value();
+    Config {
+        app: serde_json::from_value(value["app"].clone()).expect("default app"),
+        signing: serde_json::from_value(value["signing"].clone()).expect("default signing"),
+        routes: serde_json::from_value(value["routes"].clone()).expect("default routes"),
+        image: serde_json::from_value(value["image"].clone()).expect("default image"),
+        services: serde_json::from_value(value["services"].clone()).expect("default services"),
+        network: serde_json::from_value(value["network"].clone()).expect("default network"),
+    }
+}
+
+fn merge_value(defaults: &Value, overlay: &Value) -> Value {
+    match (defaults, overlay) {
+        (Value::Object(base), Value::Object(over)) => {
+            let mut out = base.clone();
+            for (key, value) in over {
+                let merged = match base.get(key) {
+                    Some(existing) => merge_value(existing, value),
+                    None => value.clone(),
+                };
+                out.insert(key.clone(), merged);
+            }
+            Value::Object(out)
+        }
+        (_, overlay) if overlay.is_null() => defaults.clone(),
+        _ => overlay.clone(),
+    }
+}
+
+fn fill_identity_value(value: &mut Value) -> Result<()> {
+    let app = value
+        .get_mut("app")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| config_error("app", "must be a JSON object"))?;
+    fill_identity_field(app, "nonce", generate_nonce)?;
+    fill_identity_field(app, "app_uuid", generate_app_uuid)?;
+    Ok(())
+}
+
+fn fill_identity_field(
+    app: &mut Map<String, Value>,
+    key: &str,
+    generate: fn() -> Result<String>,
+) -> Result<()> {
+    let missing = match app.get(key) {
+        None | Some(Value::Null) => true,
+        Some(Value::String(value)) => value.is_empty(),
+        Some(_) => false,
+    };
+    if missing {
+        app.insert(key.to_string(), Value::String(generate()?));
+    }
+    Ok(())
+}
+
+fn fill_identity(config: &mut Config) -> Result<()> {
+    if config.app.nonce.is_empty() {
+        config.app.nonce = generate_nonce()?;
+    }
+    if config.app.app_uuid.is_empty() {
+        config.app.app_uuid = generate_app_uuid()?;
+    }
+    Ok(())
+}
+
 fn section<T: DeserializeOwned>(value: &Value, name: &str) -> Result<T> {
     let object = value
         .as_object()
@@ -330,7 +501,6 @@ fn reject_unknown_top_level(value: &Value) -> Result<()> {
             }
         }
     }
-    let _: Option<&Map<String, Value>> = None;
     Ok(())
 }
 
@@ -341,6 +511,13 @@ fn check_header(path: &str, value: &str) -> Result<()> {
     HeaderValue::from_str(value)
         .map(|_| ())
         .map_err(|_| config_error(path, "must be a valid HTTP header value"))
+}
+
+fn check_identity(path: &str, value: &str) -> Result<()> {
+    if !value.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
+        return Err(config_error(path, "must be visible ASCII without spaces"));
+    }
+    Ok(())
 }
 
 /// 校验根域名：小写字母、数字、`-` 和 `.`，不以点开头或结尾。
@@ -381,15 +558,65 @@ mod tests {
     fn sample_config_is_valid() {
         let config = Config::from_json(SAMPLE).unwrap();
         assert_eq!(config.routes.initial, "picacomic.com");
+        assert_eq!(config.app.nonce.len(), 32);
+        assert_eq!(config.app.app_uuid.len(), 32);
     }
 
     #[test]
-    fn missing_field_reports_its_section() {
+    fn empty_object_uses_defaults_and_random_identity() {
+        let config = Config::from_json("{}").unwrap();
+        assert_eq!(config.app.version, "2.3.1.20241111");
+        assert_eq!(config.routes.items.len(), 7);
+        assert!(!config.app.nonce.is_empty());
+        assert!(!config.app.app_uuid.is_empty());
+        let again = Config::from_json("{}").unwrap();
+        assert_ne!(config.app.nonce, again.app.nonce);
+    }
+
+    #[test]
+    fn missing_field_uses_default() {
         let mut value: Value = serde_json::from_str(SAMPLE).unwrap();
         value["app"].as_object_mut().unwrap().remove("version");
-        let err = Config::from_json(&value.to_string()).unwrap_err();
-        assert!(err.to_string().starts_with("config app:"), "{err}");
-        assert!(err.to_string().contains("version"), "{err}");
+        value["app"]["channel"] = serde_json::json!("9");
+        let config = Config::from_json(&value.to_string()).unwrap();
+        assert_eq!(config.app.version, "2.3.1.20241111");
+        assert_eq!(config.app.channel, "9");
+    }
+
+    #[test]
+    fn explicit_nonce_is_kept() {
+        let config =
+            Config::from_json(r#"{"app":{"nonce":"abcdefghijklmnopqrstuvwx12345678"}}"#).unwrap();
+        assert_eq!(config.app.nonce, "abcdefghijklmnopqrstuvwx12345678");
+    }
+
+    #[test]
+    fn empty_or_null_identity_is_generated() {
+        let empty = Config::from_json(r#"{"app":{"nonce":"","app_uuid":null}}"#).unwrap();
+        assert_eq!(empty.app.nonce.len(), 32);
+        assert_eq!(empty.app.app_uuid.len(), 32);
+    }
+
+    #[test]
+    fn array_field_replaces_the_default() {
+        let config = Config::from_json(
+            r#"{"routes":{"items":[{"name":"官方","domain":"picacomic.com"}],"initial":"picacomic.com"}}"#,
+        )
+        .unwrap();
+        assert_eq!(config.routes.items.len(), 1);
+        assert_eq!(config.routes.items[0].domain, "picacomic.com");
+    }
+
+    #[test]
+    fn builder_without_changes_uses_defaults() {
+        let config = Config::builder()
+            .initial_route("go2778.com")
+            .build()
+            .unwrap();
+        assert_eq!(config.routes.initial, "go2778.com");
+        assert_eq!(config.app.platform, "android");
+        assert_eq!(config.app.nonce.len(), 32);
+        assert_eq!(config.app.app_uuid.len(), 32);
     }
 
     #[test]
@@ -423,11 +650,20 @@ mod tests {
     }
 
     #[test]
-    fn missing_section_is_reported() {
+    fn invalid_nonce_is_rejected() {
+        let mut value: Value = serde_json::from_str(SAMPLE).unwrap();
+        value["app"]["nonce"] = serde_json::json!("has space");
+        let err = Config::from_json(&value.to_string()).unwrap_err();
+        assert!(err.to_string().contains("app.nonce"), "{err}");
+    }
+
+    #[test]
+    fn missing_section_uses_default() {
         let mut value: Value = serde_json::from_str(SAMPLE).unwrap();
         value.as_object_mut().unwrap().remove("services");
-        let err = Config::from_json(&value.to_string()).unwrap_err();
+        let config = Config::from_json(&value.to_string()).unwrap();
+        assert_eq!(config.services.init, "http://68.183.234.72/init");
+        let err = Config::from_json("[]").unwrap_err();
         assert!(matches!(err, Error::Config { .. }));
-        assert!(err.to_string().contains("services"), "{err}");
     }
 }

@@ -27,7 +27,7 @@ let token = client.login(user, pass).await?;
 save_to_disk(&token);
 
 // 下次启动
-let client = Client::builder(config, nonce, app_uuid)
+let client = Client::builder(config)
     .token(load_from_disk())
     .build()
     .await?;
@@ -50,7 +50,7 @@ impl pica::TokenStore for FileStore {
     }
 }
 
-let client = Client::builder(config, nonce, app_uuid)
+let client = Client::builder(config)
     .token_store(std::sync::Arc::new(FileStore))
     .build()
     .await?;
