@@ -1,3 +1,5 @@
+//! 接口返回的数据模型。时间字段使用 [`jiff::Timestamp`]。
+
 pub mod auth;
 pub mod builder;
 pub mod comic;

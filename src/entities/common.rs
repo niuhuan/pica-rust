@@ -2,17 +2,23 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::num::ParseIntError;
 
-/// 排序方式
+/// 排序方式。
 #[derive(Clone, Copy, Debug)]
 pub struct Sort(&'static str);
 
 impl Sort {
+    /// 默认排序。
     pub const SORT_DEFAULT: Sort = Sort("ua");
+    /// 新到旧。
     pub const SORT_TIME_NEWEST: Sort = Sort("dd");
+    /// 旧到新。
     pub const SORT_TIME_OLDEST: Sort = Sort("da");
+    /// 最多喜欢。
     pub const SORT_LIKE_MOST: Sort = Sort("ld");
+    /// 最多观看。
     pub const SORT_VIVE_MOST: Sort = Sort("vd");
 
+    /// 请求参数中的排序值。
     pub fn as_str(&self) -> &'static str {
         self.0
     }
@@ -24,6 +30,7 @@ impl Default for Sort {
     }
 }
 
+/// 分页数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PageData<T> {
@@ -38,6 +45,7 @@ pub struct PageData<T> {
     pub docs: Vec<T>,
 }
 
+/// 图片地址。完整 URL 由 [`crate::image_url`] 或 [`crate::Client::image_url`] 拼出。
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Image {
@@ -46,6 +54,7 @@ pub struct Image {
     pub file_server: String,
 }
 
+/// 喜欢或收藏操作的结果。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Action {
@@ -72,6 +81,7 @@ where
     }
 }
 
+/// 空头像，用于缺失字段的默认值。
 pub fn avatar_default() -> Image {
     Image {
         file_server: "".to_string(),
@@ -80,10 +90,12 @@ pub fn avatar_default() -> Image {
     }
 }
 
+/// 空列表，用于缺失字段的默认值。
 pub fn default_vec<T>() -> Vec<T> {
     vec![]
 }
 
+/// 空字符串，用于缺失字段的默认值。
 pub fn default_string() -> String {
     "".to_string()
 }

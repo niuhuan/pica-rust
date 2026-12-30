@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+/// 初始化配置。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct InitInfo {

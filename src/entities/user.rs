@@ -1,20 +1,23 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::entities::common::{avatar_default, default_string, Image};
+use crate::entities::common::{Image, avatar_default, default_string};
 
+/// 个人信息接口的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct UserProfileResponseData {
     pub user: UserProfile,
 }
 
+/// 打卡接口的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PunchResponseData {
     pub res: PunchStatus,
 }
 
+/// 当前用户的个人信息。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct UserProfile {
@@ -32,10 +35,11 @@ pub struct UserProfile {
     pub birthday: String,
     pub email: String,
     #[serde(rename = "created_at")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub is_punched: bool,
 }
 
+/// 打卡结果。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PunchStatus {

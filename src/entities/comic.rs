@@ -1,14 +1,16 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::entities::common::{avatar_default, Image, PageData};
+use crate::entities::common::{Image, PageData, avatar_default};
 
+/// 分类列表的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CategoriesResponseData {
     pub categories: Vec<Category>,
 }
 
+/// 一个漫画分类。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
@@ -23,48 +25,56 @@ pub struct Category {
     pub link: String,
 }
 
+/// 漫画列表的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicListResponseData {
     pub comics: Vec<ComicSimple>,
 }
 
+/// 漫画分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicPageResponseData {
     pub comics: PageData<ComicSimple>,
 }
 
+/// 漫画详情的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicInfoResponseData {
     pub comic: ComicInfo,
 }
 
+/// 章节分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicEpsResponseData {
     pub eps: PageData<ComicEp>,
 }
 
+/// 章节图片分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicEpPicturePageResponseData {
     pub pages: PageData<ComicEpPicture>,
 }
 
+/// 搜索结果的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicSearchResponseData {
     pub comics: PageData<ComicInSearch>,
 }
 
+/// 首页合集的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectionsResponseData {
     pub collections: Vec<Collection>,
 }
 
+/// 列表中的漫画摘要。
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicSimple {
@@ -82,6 +92,7 @@ pub struct ComicSimple {
     pub likes_count: i32,
 }
 
+/// 漫画详情。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicInfo {
@@ -105,7 +116,7 @@ pub struct ComicInfo {
     pub chinese_team: String,
     pub tags: Vec<String>,
     #[serde(rename = "updated_at")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     #[serde(rename = "created_at")]
     pub created_at: String,
     pub allow_download: bool,
@@ -114,6 +125,7 @@ pub struct ComicInfo {
     pub comments_count: i32,
 }
 
+/// 搜索结果中的漫画。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct ComicInSearch {
     #[serde(rename = "_id")]
@@ -139,6 +151,7 @@ pub struct ComicInSearch {
     pub updated_at: String,
 }
 
+/// 一个章节。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicEp {
@@ -147,9 +160,10 @@ pub struct ComicEp {
     pub title: String,
     pub order: i32,
     #[serde(rename = "updated_at")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
+/// 漫画上传者。
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Creator {
@@ -172,6 +186,7 @@ pub struct Creator {
     pub character: String,
 }
 
+/// 章节中的一张图片。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ComicEpPicture {
@@ -180,6 +195,7 @@ pub struct ComicEpPicture {
     pub media: Image,
 }
 
+/// 首页上的一组推荐漫画。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Collection {
@@ -187,6 +203,7 @@ pub struct Collection {
     pub comics: Vec<ComicSimple>,
 }
 
+/// 骑士榜上的用户。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Knight {
@@ -196,14 +213,43 @@ pub struct Knight {
     pub comics_uploaded: i64,
 }
 
+/// 骑士榜的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct LeaderboardOfKnightResponseData {
     pub users: Vec<Knight>,
 }
 
+/// 热搜词的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct HotKeywordsResponseData {
     pub keywords: Vec<String>,
+}
+
+/// 公告分页的响应数据。
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AnnouncementsResponseData {
+    pub announcements: PageData<Announcement>,
+}
+
+/// 一条公告。
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Announcement {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub title: String,
+    pub content: String,
+    pub thumb: Option<Image>,
+}
+
+/// 推荐服务的响应。`code` 为 1 表示成功。
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct RecommendationResponse {
+    pub code: i64,
+    pub count: i64,
+    pub recommendations: Vec<String>,
 }

@@ -1,0 +1,74 @@
+{
+  "app": {
+    "version": "2.3.1.20241111",
+    "build_version": "20250144",
+    "channel": "1",
+    "platform": "android",
+    "user_agent": "okhttp/3.8.1",
+    "accept": "application/vnd.picacomic.com.v1+json",
+    "image_quality": "medium"
+  },
+  "signing": {
+    "api_key": "C69BAF41DA5ABD1FFEDC6D2FEA56B",
+    "secret": "~d}$Q7$eIni=V)9\\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn"
+  },
+  "routes": {
+    "initial": "picacomic.com",
+    "api_prefix": "picaapi",
+    "items": [
+      { "name": "官方", "domain": "picacomic.com" },
+      { "name": "分流1", "domain": "go2778.com" },
+      { "name": "分流2", "domain": "part26.art" },
+      { "name": "分流3", "domain": "part26.click" },
+      { "name": "分流4", "domain": "part26.help" },
+      { "name": "分流5", "domain": "part26.sbs" },
+      { "name": "分流6", "domain": "part26.top" }
+    ]
+  },
+  "image": {
+    "static_path": "static",
+    "rewrite_domains": [
+      "manhuabika.com",
+      "diwodiwo.xyz",
+      "picacomic.com",
+      "go2778.com",
+      "part26.art",
+      "part26.click",
+      "part26.help",
+      "part26.sbs",
+      "part26.top"
+    ],
+    "subdomain_overrides": [
+      { "domain": "diwodiwo.xyz", "subdomain": "storage1" }
+    ],
+    "exclude_keywords": ["ad-channel", "pica-ad-api"],
+    "user_agent": "okhttp/3.8.1",
+    "max_redirects": 5,
+    "official_domain": "picacomic.com"
+  },
+  "services": {
+    "recommendation": [
+      "https://macapi1.com",
+      "https://macapi2.com",
+      "https://macapi3.top"
+    ],
+    "candidate_ips": [
+      "https://macapi1.com",
+      "https://macapi2.com",
+      "https://macapi3.top"
+    ],
+    "init": "http://68.183.234.72/init"
+  },
+  "network": {
+    "timeout_secs": 30,
+    "connect_timeout_secs": 30,
+    "read_timeout_secs": 30,
+    "probe_timeout_secs": 5,
+    "probe_fail_statuses": [],
+    "probe_server_error_status": 500,
+    "probe_blocked_status": 403,
+    "probe_blocked_body": "error code: 1034",
+    "token_early_expiry_secs": 60,
+    "redirect_cache_size": 500
+  }
+}

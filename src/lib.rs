@@ -1,9 +1,30 @@
-pub use client::*;
-pub use entities::*;
+//! 哔咔漫画 API 客户端。
+//!
+//! 所有域名、版本号和签名参数都来自外部 [`Config`]，`nonce` 和 `app_uuid` 由应用生成并保存。
+//! 使用说明见仓库中的 `README.md` 和 `docs/`。
 
-mod client;
+mod device;
 mod entities;
-mod hmac;
-#[cfg(test)]
-mod test;
-mod types;
+mod errors;
+mod pica_api;
+mod pica_client;
+mod pica_dns;
+mod pica_image;
+mod pica_route;
+mod session;
+mod settings;
+mod signing;
+
+pub use device::{generate_app_uuid, generate_nonce};
+pub use entities::*;
+pub use errors::{Error, Result};
+pub use pica_api::DEFAULT_RECOMMENDATION_LIMIT;
+pub use pica_client::{Client, ClientBuilder};
+pub use pica_image::{ImageStream, image_url};
+pub use pica_route::{CandidateIps, CandidateLine, ImageRoute, ProbeOutcome, ProbeResult};
+pub use session::{AuthEvent, BoxFuture, TokenStore, token_expiry};
+pub use settings::{
+    AppConfig, Config, ImageConfig, NetworkConfig, RouteConfig, RoutesConfig, ServicesConfig,
+    SigningConfig, SubdomainOverride,
+};
+pub use signing::signature;

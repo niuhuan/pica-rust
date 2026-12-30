@@ -1,15 +1,17 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::entities::comment::Comment;
-use crate::entities::common::{default_vec, Image, PageData};
+use crate::entities::common::{Image, PageData, default_vec};
 
+/// 游戏分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GamePageResponseData {
     pub games: PageData<GameSimple>,
 }
 
+/// 列表中的游戏摘要。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSimple {
@@ -27,12 +29,14 @@ pub struct GameSimple {
     pub ios: bool,
 }
 
+/// 游戏详情的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInfoResponseData {
     pub game: GameInfo,
 }
 
+/// 游戏详情。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInfo {
@@ -67,11 +71,12 @@ pub struct GameInfo {
     #[serde(rename = "iosSize")]
     pub ios_size: f32,
     #[serde(rename = "updated_at")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     #[serde(rename = "created_at")]
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
+/// 游戏评论分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameCommentsResponseData {
@@ -80,6 +85,7 @@ pub struct GameCommentsResponseData {
     pub top_comments: Vec<Comment>,
 }
 
+/// 游戏子评论分页的响应数据。
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameCommentChildrenResponseData {
