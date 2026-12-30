@@ -5,14 +5,17 @@
 封面、头像和章节图片都使用同一个结构 `Image`，包含 `file_server` 和 `path`：
 
 ```rust
-let pictures = client.comic_ep_pictures(comic_id, ep_order, 1).await?;
+let pictures = client.comic_ep_pictures(comic_id, ep_order).await?;
 let first = &pictures.docs[0].media;
 ```
 
 画质由章节图片接口根据 `image-quality` 请求头决定，体现在返回的 `path` 中。默认画质来自配置，也可以单独指定：
 
 ```rust
-client.comic_ep_pictures_with_quality(comic_id, ep_order, 1, "original").await?;
+client
+    .comic_ep_pictures(comic_id, ep_order)
+    .quality("original")
+    .await?;
 ```
 
 ## 图片地址

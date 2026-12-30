@@ -16,9 +16,9 @@ mod settings;
 mod signing;
 
 pub use device::{generate_app_uuid, generate_nonce};
+pub use entities::DEFAULT_RECOMMENDATION_LIMIT;
 pub use entities::*;
 pub use errors::{Error, Result};
-pub use pica_api::DEFAULT_RECOMMENDATION_LIMIT;
 pub use pica_client::{Client, ClientBuilder};
 pub use pica_image::{ImageStream, image_url};
 pub use pica_route::{CandidateIps, CandidateLine, ImageRoute, ProbeOutcome, ProbeResult};

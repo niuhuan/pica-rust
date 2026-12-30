@@ -10,6 +10,7 @@ pub mod misc;
 pub mod user;
 
 pub use auth::*;
+pub use builder::*;
 pub use comic::*;
 pub use comment::*;
 pub use common::*;

@@ -2,7 +2,7 @@
 
 ## 游戏列表
 
-- SDK：`game_page(page) -> PageData<GameSimple>`
+- SDK：`game_page().page(page) -> PageData<GameSimple>`
 - 请求：`GET games?page=`
 - 界面：未确认。官方客户端声明了该接口，游戏详情页为 `GameDetail`
 

@@ -57,3 +57,14 @@ client.login("user", "pass").await?;
 ## 已废弃的方法
 
 `comic_recommendation`、`forgot_password`、`reset_password`、`update_password`、`hide_comment` 仍然可用，但已标记为废弃。相关推荐请改用 `recommended_comic_ids`。
+
+## 请求写法
+
+业务请求改为链式 builder，`.await` 时才发送：
+
+```rust
+let comics = client.comics().category("嗶咔汉化").page(1).await?;
+let pictures = client.comic_ep_pictures(comic_id, ep_order).quality("original").await?;
+```
+
+`comics(...)` 的多参数形式、`comics_builder()` 和 `comic_ep_pictures_with_quality(...)` 已移除。页码、排序等未设置时使用默认值。

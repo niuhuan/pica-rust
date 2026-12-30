@@ -14,7 +14,7 @@
 
 ## 推荐服务
 
-- SDK：`recommended_comic_ids(comic_id, limit)`
+- SDK：`recommended_comic_ids(comic_id).limit(limit)`
 - 请求：`GET {services.recommendation}/picacomic/rec/{comicId}?limit=`
 - 返回：`code` 为 1 表示成功，`recommendations` 是漫画 ID 列表
 - 按配置顺序尝试各个地址

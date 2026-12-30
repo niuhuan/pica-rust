@@ -10,7 +10,7 @@
 use std::io::{self, Write};
 use std::path::PathBuf;
 
-use pica::{Client, Config, Sort};
+use pica::{Client, Config};
 
 #[tokio::main]
 async fn main() {
@@ -61,17 +61,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         category.title
     );
 
-    let comics = client
-        .comics(
-            Some(category.title.clone()),
-            None,
-            None,
-            None,
-            None,
-            Sort::SORT_DEFAULT,
-            1,
-        )
-        .await?;
+    let comics = client.comics().category(category.title.clone()).await?;
     let comic = comics.docs.first().ok_or("该分类下没有漫画")?;
     println!(
         "列表: 第 1 页 {} 本，第一本是「{}」",
@@ -85,7 +75,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         detail.title, detail.author, detail.eps_count, detail.pages_count
     );
 
-    let eps = client.comic_eps(comic.id.clone(), 1).await?;
+    let eps = client.comic_eps(comic.id.clone()).await?;
     let first_ep = eps
         .docs
         .iter()
@@ -94,7 +84,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     println!("章节: 第一章是「{}」", first_ep.title);
 
     let pictures = client
-        .comic_ep_pictures(comic.id.clone(), first_ep.order, 1)
+        .comic_ep_pictures(comic.id.clone(), first_ep.order)
         .await?;
     let first = pictures.docs.first().ok_or("第一章没有图片")?;
     let bytes = client

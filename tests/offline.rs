@@ -94,19 +94,30 @@ async fn signature_covers_the_encoded_query() {
         .await;
     let _ = cfg;
     let client = client(&server.base_url()).await;
-    client
-        .comics(
-            Some("纯爱".into()),
-            None,
-            None,
-            None,
-            None,
-            pica::Sort::SORT_DEFAULT,
-            1,
-        )
-        .await
-        .unwrap();
+    client.comics().category("纯爱").await.unwrap();
     mock.assert_async().await;
+}
+
+#[tokio::test]
+async fn comics_request_is_sent_only_when_awaited() {
+    let server = MockServer::start_async().await;
+    let mock = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/comics")
+                .query_param("c", "纯爱")
+                .query_param("s", "ua")
+                .query_param("page", "1");
+            then.status(200).json_body(ok(
+                json!({ "comics": { "total": 0, "limit": 20, "page": 1, "pages": 1, "docs": [] } }),
+            ));
+        })
+        .await;
+    let client = client(&server.base_url()).await;
+    let pending = client.comics().category("纯爱");
+    mock.assert_calls_async(0).await;
+    pending.await.unwrap();
+    mock.assert_calls_async(1).await;
 }
 
 #[tokio::test]
@@ -255,7 +266,7 @@ async fn empty_data_is_accepted_for_unit_results() {
         })
         .await;
     let client = client(&server.base_url()).await;
-    client.report_comment("c1".into()).await.unwrap();
+    client.report_comment("c1").await.unwrap();
 }
 
 #[tokio::test]
@@ -421,7 +432,7 @@ async fn candidate_ips_and_recommendations_use_plain_requests() {
         .unwrap();
     assert_eq!(candidates.ok_ips().len(), 2);
     assert_eq!(
-        client.recommended_comic_ids("abc", 6).await.unwrap(),
+        client.recommended_comic_ids("abc").await.unwrap(),
         vec!["x", "y"]
     );
 }

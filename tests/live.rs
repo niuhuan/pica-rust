@@ -47,10 +47,7 @@ async fn profile_categories_and_list() {
     assert!(!profile.id.is_empty());
     let categories = client.categories().await.unwrap();
     assert!(!categories.is_empty());
-    let comics = client
-        .comics(None, None, None, None, None, Sort::SORT_DEFAULT, 1)
-        .await
-        .unwrap();
+    let comics = client.comics().await.unwrap();
     assert!(!comics.docs.is_empty());
 }
 
@@ -58,17 +55,14 @@ async fn profile_categories_and_list() {
 #[ignore]
 async fn comic_detail_chapters_and_first_image() {
     let client = client().await;
-    let comics = client
-        .comics(None, None, None, None, None, Sort::SORT_DEFAULT, 1)
-        .await
-        .unwrap();
+    let comics = client.comics().await.unwrap();
     let comic = &comics.docs[0];
     let detail = client.comic_info(comic.id.clone()).await.unwrap();
     assert_eq!(detail.id, comic.id);
-    let eps = client.comic_eps(comic.id.clone(), 1).await.unwrap();
+    let eps = client.comic_eps(comic.id.clone()).await.unwrap();
     let ep = eps.docs.iter().min_by_key(|ep| ep.order).unwrap();
     let pictures = client
-        .comic_ep_pictures(comic.id.clone(), ep.order, 1)
+        .comic_ep_pictures(comic.id.clone(), ep.order)
         .await
         .unwrap();
     let first = &pictures.docs[0];
@@ -87,24 +81,18 @@ async fn read_only_endpoints() {
     client.hot_keywords().await.unwrap();
     client.comics_random().await.unwrap();
     client.leaderboard("H24").await.unwrap();
-    client.announcements(1, "android").await.unwrap();
-    client
-        .favourite_comics(Sort::SORT_DEFAULT, 1)
-        .await
-        .unwrap();
-    client.my_comments(1).await.unwrap();
-    client.game_page(1).await.unwrap();
+    client.announcements().await.unwrap();
+    client.favourite_comics().await.unwrap();
+    client.my_comments().await.unwrap();
+    client.game_page().await.unwrap();
     // 随机漫画里经常没有推荐结果。最新列表里的漫画目前能拿到推荐。
-    let comics = client
-        .comics(None, None, None, None, None, Sort::SORT_TIME_NEWEST, 1)
-        .await
-        .unwrap();
+    let comics = client.comics().sort(Sort::SORT_TIME_NEWEST).await.unwrap();
     assert!(!comics.docs.is_empty());
     let mut recommended = Vec::new();
     for comic in &comics.docs {
-        recommended = client.recommended_comic_ids(&comic.id, 6).await.unwrap();
+        recommended = client.recommended_comic_ids(&comic.id).await.unwrap();
         if !recommended.is_empty() {
-            client.comic_comments(comic.id.clone(), 1).await.unwrap();
+            client.comic_comments(comic.id.clone()).await.unwrap();
             break;
         }
     }

@@ -14,13 +14,13 @@
 
 ## 公告
 
-- SDK：`announcements(page, platform) -> PageData<Announcement>`
+- SDK：`announcements().page(page).platform(platform) -> PageData<Announcement>`。未设置时 `page` 为 1，`platform` 使用配置中的 `app.platform`
 - 请求：`GET announcements?page=&platform=`
 - 界面：`ComicHome` 和 `AnnouncementList`
 
 ## 漫画列表
 
-- SDK：`comics(category, tag, author, creator_id, chinese_team, sort, page)`，或链式写法 `comics_builder()`
+- SDK：`comics().category().tag().author().creator_id().chinese_team().sort().page()`。未设置时 `sort` 为默认排序，`page` 为 1。请求在 `.await` 时发送
 - 请求：`GET comics?c=&t=&a=&ca=&ct=&s=&page=`
 - 界面：`ComicList`，从分类、标签、作者、上传者等入口进入
 
@@ -36,7 +36,7 @@
 
 ## 搜索
 
-- SDK：`advanced_search(keyword, sort, page, categories)`
+- SDK：`advanced_search(keyword).sort().page().categories()`
 - 请求：`POST comics/advanced-search?page=`，正文 `{ "keyword", "sort", "categories"? }`
 - 界面：`Search`
 
@@ -72,13 +72,13 @@
 
 ## 章节
 
-- SDK：`comic_eps(comic_id, page) -> PageData<ComicEp>`
+- SDK：`comic_eps(comic_id).page(page) -> PageData<ComicEp>`
 - 请求：`GET comics/{comicId}/eps?page=`
 - 界面：`ComicDetail`
 
 ## 章节图片
 
-- SDK：`comic_ep_pictures(comic_id, ep_order, page)`、`comic_ep_pictures_with_quality(..., image_quality)`
+- SDK：`comic_ep_pictures(comic_id, ep_order).page(page).quality(image_quality)`
 - 请求：`GET comics/{comicId}/order/{order}/pages?page=`，画质由 `image-quality` 请求头决定
 - 界面：`Reader`
 
@@ -90,11 +90,11 @@
 | --- | --- | --- |
 | `switch_like(comic_id)` | `POST comics/{comicId}/like` | `ComicDetail`、`Reader` |
 | `switch_favourite(comic_id)` | `POST comics/{comicId}/favourite` | `ComicDetail` |
-| `favourite_comics(sort, page)` | `GET users/favourite?s=&page=` | `Favorites`、`Bookshelf` |
+| `favourite_comics().sort(sort).page(page)` | `GET users/favourite?s=&page=` | `Favorites`、`Bookshelf` |
 
 ## 推荐
 
-- SDK：`recommended_comic_ids(comic_id, limit) -> Vec<String>`
+- SDK：`recommended_comic_ids(comic_id).limit(limit) -> Vec<String>`。未设置时 `limit` 为 6
 - 请求：推荐服务 `GET /picacomic/rec/{comicId}?limit=`，不带签名和 token，见 [services.md](services.md)
 - 返回：漫画 ID 列表，需要再调用 `comic_info` 获取详情
 - 界面：`ComicDetail`

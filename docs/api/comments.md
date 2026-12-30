@@ -4,20 +4,20 @@
 
 ## 漫画评论
 
-- SDK：`comic_comments(comic_id, page) -> CommentsResponse`
+- SDK：`comic_comments(comic_id).page(page) -> CommentsResponse`
 - 请求：`GET comics/{comicId}/comments?page=`
 - 返回：`comments` 分页数据，以及置顶评论
 - 界面：`CommentScreen`，从 `ComicDetail` 进入
 
 ## 游戏评论
 
-- SDK：`game_comments(game_id, page) -> GameCommentsResponseData`
+- SDK：`game_comments(game_id).page(page) -> GameCommentsResponseData`
 - 请求：`GET games/{gameId}/comments?page=`
 - 界面：`GameDetail`
 
 ## 子评论
 
-- SDK：`comment_children(comment_id, page)`、`game_comment_children(comment_id, page)`
+- SDK：`comment_children(comment_id).page(page)`、`game_comment_children(comment_id).page(page)`
 - 请求：`GET comments/{commentId}/childrens?page=`
 - 界面：`CommentScreen`
 
@@ -43,7 +43,7 @@
 
 ## 我的评论
 
-- SDK：`my_comments(page) -> PageData<MyComment>`
+- SDK：`my_comments().page(page) -> PageData<MyComment>`
 - 请求：`GET users/my-comments?page=`
 - 界面：`MyComments`
 
